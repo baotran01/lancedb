@@ -117,7 +117,8 @@ async fn run_sql_with_connection(args: SqlArgs, connection: ResolvedConnection) 
                 args.format,
                 None,
             )
-            .await;
+            .await
+            .map_err(|error| crate::client::explain_error(error, &connection));
         }
         SqlInput::Shell => return crate::client::run_client_with_writer(&connection, None).await,
         SqlInput::File(path) => std::fs::read_to_string(&path)
@@ -130,7 +131,9 @@ async fn run_sql_with_connection(args: SqlArgs, connection: ResolvedConnection) 
             script
         }
     };
-    crate::client::run_client_script_with_writer(&connection, script, args.format, None).await
+    crate::client::run_client_script_with_writer(&connection, script, args.format, None)
+        .await
+        .map_err(|error| crate::client::explain_error(error, &connection))
 }
 
 pub async fn run(args: Args) -> Result<()> {
